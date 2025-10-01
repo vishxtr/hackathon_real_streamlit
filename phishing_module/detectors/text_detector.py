@@ -9,7 +9,10 @@ phishing attempts in emails, SMS, and other text content.
 import re
 import random
 from typing import Dict, List, Tuple, Any
-from ..utils import get_deterministic_hash, calculate_urgency_score, extract_credentials_keywords
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+from utils import get_deterministic_hash, calculate_urgency_score, extract_credentials_keywords
 
 class TextDetector:
     """Simulated text-based phishing detector"""
@@ -18,14 +21,18 @@ class TextDetector:
         self.suspicious_patterns = [
             r'click\s+here',
             r'verify\s+your\s+account',
+            r'verify\s*:',  # Added more flexible verify pattern
             r'update\s+your\s+information',
             r'urgent\s+action\s+required',
+            r'urgent\s*:',  # Added more flexible urgent pattern
             r'limited\s+time\s+offer',
             r'act\s+now',
             r'expires?\s+in\s+\d+',
             r'confirm\s+your\s+identity',
             r'suspended\s+account',
-            r'security\s+breach'
+            r'security\s+breach',
+            r'compromised',  # Added compromised pattern
+            r'account\s+has\s+been'  # Added account compromise pattern
         ]
         
         self.credential_keywords = [
@@ -68,9 +75,9 @@ class TextDetector:
         # Simulate transformer-like attention weights
         attention_weights = self._simulate_attention_weights(text)
         
-        # Calculate overall text score
-        text_score = (pattern_score * 0.4 + urgency_score * 0.3 + 
-                     credential_score * 0.2 + domain_score * 0.1)
+        # Calculate overall text score - more aggressive weighting
+        text_score = (pattern_score * 0.5 + urgency_score * 0.4 + 
+                     credential_score * 0.3 + domain_score * 0.2)
         
         # Generate highlights (suspicious tokens)
         highlights = self._generate_highlights(text, attention_weights)
@@ -118,12 +125,20 @@ class TextDetector:
             if re.search(pattern, text_lower):
                 pattern_matches += 1
         
-        return min(1.0, pattern_matches / len(self.suspicious_patterns))
+        # More aggressive scoring - each pattern match contributes more
+        base_score = pattern_matches * 0.4  # Each pattern adds 0.4 instead of 0.3
+        
+        # Bonus for multiple patterns
+        if pattern_matches > 1:
+            base_score += 0.3  # Increased bonus
+        
+        return min(1.0, base_score)
     
     def _calculate_credential_score(self, text: str) -> float:
         """Calculate score based on credential-related keywords"""
         found_keywords = extract_credentials_keywords(text)
-        return min(1.0, len(found_keywords) / 5.0)  # Normalize by max expected keywords
+        # More aggressive scoring - each keyword adds more weight
+        return min(1.0, len(found_keywords) * 0.4)  # Each keyword adds 0.4
     
     def _calculate_domain_score(self, text: str, metadata: Dict[str, Any]) -> float:
         """Calculate score based on suspicious domain patterns"""

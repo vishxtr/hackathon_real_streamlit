@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartSOC Pro - Incidents</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .sidebar-header {
+            padding: 25px 20px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .sidebar-logo {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .sidebar-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: #4a5568;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-item:hover {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            border-left-color: #667eea;
+        }
+
+        .nav-item.active {
+            background: rgba(102, 126, 234, 0.15);
+            color: #667eea;
+            border-left-color: #667eea;
+            font-weight: 600;
+        }
+
+        .nav-item i {
+            width: 20px;
+            margin-right: 12px;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+        }
+
+        .top-header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 30px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .page-content {
+            padding: 30px;
+        }
+
+        .page-header {
+            margin-bottom: 30px;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 8px;
+        }
+
+        .page-subtitle {
+            color: #718096;
+            font-size: 1rem;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: white;
+        }
+
+        .incident-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f7fafc;
+            border-radius: 10px;
+            border-left: 4px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+
+        .incident-item:hover {
+            background: #edf2f7;
+            transform: translateX(5px);
+        }
+
+        .incident-item.critical {
+            border-left-color: #e53e3e;
+            background: #fed7d7;
+        }
+
+        .incident-item.high {
+            border-left-color: #dd6b20;
+            background: #feebc8;
+        }
+
+        .incident-item.medium {
+            border-left-color: #d69e2e;
+            background: #faf089;
+        }
+
+        .incident-item.low {
+            border-left-color: #38a169;
+            background: #c6f6d5;
+        }
+
+        .incident-info {
+            flex: 1;
+        }
+
+        .incident-title {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 5px;
+        }
+
+        .incident-details {
+            font-size: 0.9rem;
+            color: #718096;
+        }
+
+        .incident-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-new {
+            background: #bee3f8;
+            color: #2c5282;
+        }
+
+        .status-in-progress {
+            background: #faf089;
+            color: #744210;
+        }
+
+        .status-resolved {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .status-closed {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e0;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <div class="sidebar-title">SmartSOC Pro</div>
+            </div>
+
+            <a href="index.html" class="nav-item">
+                <i class="fas fa-tachometer-alt"></i>
+                Dashboard
+            </a>
+            <a href="threats.html" class="nav-item">
+                <i class="fas fa-exclamation-triangle"></i>
+                Threat Detection
+            </a>
+            <a href="incidents.html" class="nav-item active">
+                <i class="fas fa-fire"></i>
+                Incidents
+            </a>
+            <a href="intelligence.html" class="nav-item">
+                <i class="fas fa-brain"></i>
+                Threat Intel
+            </a>
+            <a href="analytics.html" class="nav-item">
+                <i class="fas fa-chart-line"></i>
+                Analytics
+            </a>
+            <a href="users.html" class="nav-item">
+                <i class="fas fa-users"></i>
+                Users
+            </a>
+            <a href="settings.html" class="nav-item">
+                <i class="fas fa-cog"></i>
+                Settings
+            </a>
+        </nav>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div>
+                    <h1>Incident Management</h1>
+                </div>
+                <div class="user-menu" onclick="logout()">
+                    <div class="user-avatar">A</div>
+                    <div>
+                        <div style="font-weight: 600;">Administrator</div>
+                        <div style="font-size: 0.8rem; color: #718096;">Admin</div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="page-content">
+                <div class="page-header">
+                    <h1 class="page-title">Incident Response Center</h1>
+                    <p class="page-subtitle">Track and manage security incidents</p>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Active Incidents</div>
+                            <div class="card-icon" style="background: linear-gradient(135deg, #e53e3e, #c53030);">
+                                <i class="fas fa-fire"></i>
+                            </div>
+                        </div>
+                        <div id="activeIncidents">
+                            <div class="incident-item critical">
+                                <div class="incident-info">
+                                    <div class="incident-title">Malware Outbreak</div>
+                                    <div class="incident-details">INC-2024-001 • Created 2 hours ago</div>
+                                </div>
+                                <div class="incident-status status-in-progress">In Progress</div>
+                            </div>
+                            <div class="incident-item high">
+                                <div class="incident-info">
+                                    <div class="incident-title">Data Breach Attempt</div>
+                                    <div class="incident-details">INC-2024-002 • Created 4 hours ago</div>
+                                </div>
+                                <div class="incident-status status-new">New</div>
+                            </div>
+                            <div class="incident-item medium">
+                                <div class="incident-info">
+                                    <div class="incident-title">Phishing Campaign</div>
+                                    <div class="incident-details">INC-2024-003 • Created 6 hours ago</div>
+                                </div>
+                                <div class="incident-status status-resolved">Resolved</div>
+                            </div>
+                            <div class="incident-item low">
+                                <div class="incident-info">
+                                    <div class="incident-title">Suspicious Login</div>
+                                    <div class="incident-details">INC-2024-004 • Created 8 hours ago</div>
+                                </div>
+                                <div class="incident-status status-closed">Closed</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Response Playbooks</div>
+                            <div class="card-icon" style="background: linear-gradient(135deg, #667eea, #764ba2);">
+                                <i class="fas fa-book"></i>
+                            </div>
+                        </div>
+                        <div id="playbooks">
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">Malware Response</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Automated • 5 steps</div>
+                                </div>
+                                <button class="btn btn-primary">Execute</button>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">Phishing Response</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Semi-automated • 4 steps</div>
+                                </div>
+                                <button class="btn btn-primary">Execute</button>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">DDoS Response</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Fully automated • 3 steps</div>
+                                </div>
+                                <button class="btn btn-primary">Execute</button>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">Insider Threat</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Manual • 6 steps</div>
+                                </div>
+                                <button class="btn btn-secondary">Review</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Incident Timeline</div>
+                            <div class="card-icon" style="background: linear-gradient(135deg, #3182ce, #2c5282);">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                        </div>
+                        <div id="incidentTimeline">
+                            <div style="display: flex; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div style="width: 8px; height: 8px; background: #e53e3e; border-radius: 50%; margin-right: 15px;"></div>
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">Incident Created</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">INC-2024-001 • 2 hours ago</div>
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div style="width: 8px; height: 8px; background: #dd6b20; border-radius: 50%; margin-right: 15px;"></div>
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">Playbook Executed</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Malware Response • 1 hour ago</div>
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div style="width: 8px; height: 8px; background: #d69e2e; border-radius: 50%; margin-right: 15px;"></div>
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">Systems Isolated</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">3 affected systems • 45 min ago</div>
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div style="width: 8px; height: 8px; background: #38a169; border-radius: 50%; margin-right: 15px;"></div>
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">Threat Contained</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Malware removed • 30 min ago</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Response Team</div>
+                            <div class="card-icon" style="background: linear-gradient(135deg, #38a169, #2f855a);">
+                                <i class="fas fa-users"></i>
+                            </div>
+                        </div>
+                        <div id="responseTeam">
+                            <div style="display: flex; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div style="width: 35px; height: 35px; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; margin-right: 15px;">SJ</div>
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">Sarah Johnson</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Incident Manager • Online</div>
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div style="width: 35px; height: 35px; background: linear-gradient(135deg, #e53e3e, #c53030); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; margin-right: 15px;">MC</div>
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">Mike Chen</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Security Analyst • Online</div>
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div style="width: 35px; height: 35px; background: linear-gradient(135deg, #dd6b20, #c05621); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; margin-right: 15px;">LR</div>
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">Lisa Rodriguez</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Forensic Expert • Available</div>
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div style="width: 35px; height: 35px; background: linear-gradient(135deg, #3182ce, #2c5282); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; margin-right: 15px;">DK</div>
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">David Kim</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Network Admin • Online</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Simulate real-time incident updates
+            setInterval(function() {
+                const incidents = document.getElementById('activeIncidents');
+                const incidentTypes = ['Malware Outbreak', 'Data Breach', 'Phishing Campaign', 'DDoS Attack', 'Insider Threat'];
+                const statuses = ['new', 'in-progress', 'resolved', 'closed'];
+                
+                if (Math.random() > 0.8) { // 20% chance of new incident
+                    const newIncident = document.createElement('div');
+                    const incidentType = incidentTypes[Math.floor(Math.random() * incidentTypes.length)];
+                    const status = statuses[Math.floor(Math.random() * statuses.length)];
+                    const incidentId = `INC-2024-${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`;
+                    
+                    newIncident.className = `incident-item ${status === 'new' ? 'high' : status === 'in-progress' ? 'critical' : 'medium'}`;
+                    newIncident.innerHTML = `
+                        <div class="incident-info">
+                            <div class="incident-title">${incidentType}</div>
+                            <div class="incident-details">${incidentId} • Created just now</div>
+                        </div>
+                        <div class="incident-status status-${status}">${status.charAt(0).toUpperCase() + status.slice(1).replace('-', ' ')}</div>
+                    `;
+                    
+                    incidents.insertBefore(newIncident, incidents.firstChild);
+                    
+                    // Keep only last 8 incidents
+                    while (incidents.children.length > 8) {
+                        incidents.removeChild(incidents.lastChild);
+                    }
+                }
+            }, 15000); // Check every 15 seconds
+        });
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                window.location.href = 'login.html';
+            }
+        }
+    </script>
+</body>
+</html>

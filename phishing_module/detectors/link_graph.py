@@ -10,7 +10,10 @@ import random
 import hashlib
 from typing import Dict, List, Any, Tuple, Set
 from datetime import datetime, timedelta
-from ..utils import get_deterministic_hash, extract_domain
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+from utils import get_deterministic_hash, extract_domain
 
 class LinkGraphDetector:
     """Simulated graph-based phishing detector"""

@@ -11,7 +11,10 @@ import random
 import string
 from typing import Dict, List, Any, Tuple
 from collections import Counter
-from ..utils import get_deterministic_hash
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+from utils import get_deterministic_hash
 
 class AdversarialDetector:
     """Simulated adversarial content detector"""
@@ -162,12 +165,12 @@ class AdversarialDetector:
         text_lower = text.lower()
         score = 0.0
         
-        # Check for common LLM phrases
+        # Check for common LLM phrases - more aggressive scoring
         for phrase in self.llm_indicators:
             if phrase in text_lower:
-                score += 0.1
+                score += 0.2  # Increased from 0.1
         
-        # Check for formal language patterns
+        # Check for formal language patterns - more aggressive
         formal_patterns = [
             r'we are writing to',
             r'please be advised',

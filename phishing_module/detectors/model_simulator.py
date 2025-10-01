@@ -8,11 +8,15 @@ models and composing their results into a final verdict.
 
 import time
 from typing import Dict, List, Any, Optional
-from .text_detector import TextDetector
-from .visual_detector import VisualDetector
-from .link_graph import LinkGraphDetector
-from .adversarial_detector import AdversarialDetector
-from ..utils import calculate_confidence, determine_verdict, simulate_latency, format_timestamp
+import sys
+import os
+sys.path.append(os.path.dirname(__file__))
+from text_detector import TextDetector
+from visual_detector import VisualDetector
+from link_graph import LinkGraphDetector
+from adversarial_detector import AdversarialDetector
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+from utils import calculate_confidence, determine_verdict, simulate_latency, format_timestamp
 
 class ModelSimulator:
     """Unified simulator for all phishing detection models"""

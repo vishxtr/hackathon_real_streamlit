@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartSOC Pro - Threat Intelligence</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .sidebar-header {
+            padding: 25px 20px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .sidebar-logo {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .sidebar-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: #4a5568;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-item:hover {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            border-left-color: #667eea;
+        }
+
+        .nav-item.active {
+            background: rgba(102, 126, 234, 0.15);
+            color: #667eea;
+            border-left-color: #667eea;
+            font-weight: 600;
+        }
+
+        .nav-item i {
+            width: 20px;
+            margin-right: 12px;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+        }
+
+        .top-header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 30px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .page-content {
+            padding: 30px;
+        }
+
+        .page-header {
+            margin-bottom: 30px;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 8px;
+        }
+
+        .page-subtitle {
+            color: #718096;
+            font-size: 1rem;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: white;
+        }
+
+        .feed-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f7fafc;
+            border-radius: 10px;
+            border-left: 4px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+
+        .feed-item:hover {
+            background: #edf2f7;
+            transform: translateX(5px);
+        }
+
+        .feed-item.active {
+            border-left-color: #38a169;
+            background: #c6f6d5;
+        }
+
+        .feed-item.warning {
+            border-left-color: #d69e2e;
+            background: #faf089;
+        }
+
+        .feed-item.error {
+            border-left-color: #e53e3e;
+            background: #fed7d7;
+        }
+
+        .feed-info {
+            flex: 1;
+        }
+
+        .feed-name {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 5px;
+        }
+
+        .feed-details {
+            font-size: 0.9rem;
+            color: #718096;
+        }
+
+        .feed-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-active {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .status-warning {
+            background: #faf089;
+            color: #744210;
+        }
+
+        .status-error {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .ioc-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #f7fafc;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+
+        .ioc-type {
+            font-weight: 600;
+            color: #2d3748;
+            margin-right: 10px;
+        }
+
+        .ioc-value {
+            flex: 1;
+            color: #4a5568;
+        }
+
+        .ioc-confidence {
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .confidence-high {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .confidence-medium {
+            background: #faf089;
+            color: #744210;
+        }
+
+        .confidence-low {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <div class="sidebar-title">SmartSOC Pro</div>
+            </div>
+
+            <a href="index.html" class="nav-item">
+                <i class="fas fa-tachometer-alt"></i>
+                Dashboard
+            </a>
+            <a href="threats.html" class="nav-item">
+                <i class="fas fa-exclamation-triangle"></i>
+                Threat Detection
+            </a>
+            <a href="incidents.html" class="nav-item">
+                <i class="fas fa-fire"></i>
+                Incidents
+            </a>
+            <a href="intelligence.html" class="nav-item active">
+                <i class="fas fa-brain"></i>
+                Threat Intel
+            </a>
+            <a href="analytics.html" class="nav-item">
+                <i class="fas fa-chart-line"></i>
+                Analytics
+            </a>
+            <a href="users.html" class="nav-item">
+                <i class="fas fa-users"></i>
+                Users
+            </a>
+            <a href="settings.html" class="nav-item">
+                <i class="fas fa-cog"></i>
+                Settings
+            </a>
+        </nav>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div>
+                    <h1>Threat Intelligence</h1>
+                </div>
+                <div class="user-menu" onclick="logout()">
+                    <div class="user-avatar">A</div>
+                    <div>
+                        <div style="font-weight: 600;">Administrator</div>
+                        <div style="font-size: 0.8rem; color: #718096;">Admin</div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="page-content">
+                <div class="page-header">
+                    <h1 class="page-title">Threat Intelligence Center</h1>
+                    <p class="page-subtitle">Threat feeds and intelligence analysis</p>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Threat Feeds</div>
+                            <div class="card-icon" style="background: linear-gradient(135deg, #e53e3e, #c53030);">
+                                <i class="fas fa-rss"></i>
+                            </div>
+                        </div>
+                        <div id="threatFeeds">
+                            <div class="feed-item active">
+                                <div class="feed-info">
+                                    <div class="feed-name">AlienVault OTX</div>
+                                    <div class="feed-details">Commercial • Updated 5 min ago</div>
+                                </div>
+                                <div class="feed-status status-active">Active</div>
+                            </div>
+                            <div class="feed-item active">
+                                <div class="feed-info">
+                                    <div class="feed-name">VirusTotal Intelligence</div>
+                                    <div class="feed-details">Commercial • Updated 2 min ago</div>
+                                </div>
+                                <div class="feed-status status-active">Active</div>
+                            </div>
+                            <div class="feed-item warning">
+                                <div class="feed-info">
+                                    <div class="feed-name">Abuse.ch</div>
+                                    <div class="feed-details">Open Source • Updated 15 min ago</div>
+                                </div>
+                                <div class="feed-status status-warning">Warning</div>
+                            </div>
+                            <div class="feed-item error">
+                                <div class="feed-info">
+                                    <div class="feed-name">Malware Domain List</div>
+                                    <div class="feed-details">Open Source • Last update 2 hours ago</div>
+                                </div>
+                                <div class="feed-status status-error">Error</div>
+                            </div>
+                            <div class="feed-item active">
+                                <div class="feed-info">
+                                    <div class="feed-name">US-CERT</div>
+                                    <div class="feed-details">Government • Updated 30 min ago</div>
+                                </div>
+                                <div class="feed-status status-active">Active</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Recent IOCs</div>
+                            <div class="card-icon" style="background: linear-gradient(135deg, #667eea, #764ba2);">
+                                <i class="fas fa-search"></i>
+                            </div>
+                        </div>
+                        <div id="recentIOCs">
+                            <div class="ioc-item">
+                                <span class="ioc-type">Hash:</span>
+                                <span class="ioc-value">a1b2c3d4e5f6789...</span>
+                                <span class="ioc-confidence confidence-high">95%</span>
+                            </div>
+                            <div class="ioc-item">
+                                <span class="ioc-type">Domain:</span>
+                                <span class="ioc-value">malicious-site.com</span>
+                                <span class="ioc-confidence confidence-high">92%</span>
+                            </div>
+                            <div class="ioc-item">
+                                <span class="ioc-type">IP:</span>
+                                <span class="ioc-value">192.168.1.100</span>
+                                <span class="ioc-confidence confidence-medium">78%</span>
+                            </div>
+                            <div class="ioc-item">
+                                <span class="ioc-type">Email:</span>
+                                <span class="ioc-value">phish@fake-bank.net</span>
+                                <span class="ioc-confidence confidence-high">88%</span>
+                            </div>
+                            <div class="ioc-item">
+                                <span class="ioc-type">URL:</span>
+                                <span class="ioc-value">https://suspicious-domain.com/payload</span>
+                                <span class="ioc-confidence confidence-medium">75%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Threat Actor Profiles</div>
+                            <div class="card-icon" style="background: linear-gradient(135deg, #3182ce, #2c5282);">
+                                <i class="fas fa-user-secret"></i>
+                            </div>
+                        </div>
+                        <div id="threatActors">
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">APT29 (Cozy Bear)</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Russia • Espionage • High Activity</div>
+                                </div>
+                                <div style="width: 8px; height: 8px; background: #e53e3e; border-radius: 50%;"></div>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">APT28 (Fancy Bear)</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Russia • Espionage • Medium Activity</div>
+                                </div>
+                                <div style="width: 8px; height: 8px; background: #dd6b20; border-radius: 50%;"></div>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">Lazarus Group</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">North Korea • Financial • High Activity</div>
+                                </div>
+                                <div style="width: 8px; height: 8px; background: #e53e3e; border-radius: 50%;"></div>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">FIN7</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Unknown • Financial • Low Activity</div>
+                                </div>
+                                <div style="width: 8px; height: 8px; background: #38a169; border-radius: 50%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Intelligence Timeline</div>
+                            <div class="card-icon" style="background: linear-gradient(135deg, #38a169, #2f855a);">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="intelligenceChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Correlation Analysis</div>
+                            <div class="card-icon" style="background: linear-gradient(135deg, #d69e2e, #b7791f);">
+                                <i class="fas fa-project-diagram"></i>
+                            </div>
+                        </div>
+                        <div id="correlations">
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">Malware Campaign</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">15 indicators • 85% confidence</div>
+                                </div>
+                                <div style="width: 8px; height: 8px; background: #e53e3e; border-radius: 50%;"></div>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">Infrastructure Link</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">8 indicators • 72% confidence</div>
+                                </div>
+                                <div style="width: 8px; height: 8px; background: #dd6b20; border-radius: 50%;"></div>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">APT Attribution</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">12 indicators • 68% confidence</div>
+                                </div>
+                                <div style="width: 8px; height: 8px; background: #d69e2e; border-radius: 50%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Vulnerability Database</div>
+                            <div class="card-icon" style="background: linear-gradient(135deg, #e53e3e, #c53030);">
+                                <i class="fas fa-bug"></i>
+                            </div>
+                        </div>
+                        <div id="vulnerabilities">
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">CVE-2021-44228</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Log4Shell • Critical • CVSS 10.0</div>
+                                </div>
+                                <div style="width: 8px; height: 8px; background: #e53e3e; border-radius: 50%;"></div>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">CVE-2020-1472</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Zerologon • Critical • CVSS 10.0</div>
+                                </div>
+                                <div style="width: 8px; height: 8px; background: #e53e3e; border-radius: 50%;"></div>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">CVE-2019-0708</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">BlueKeep • Critical • CVSS 9.8</div>
+                                </div>
+                                <div style="width: 8px; height: 8px; background: #e53e3e; border-radius: 50%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Intelligence timeline chart
+            const intelligenceCtx = document.getElementById('intelligenceChart').getContext('2d');
+            new Chart(intelligenceCtx, {
+                type: 'line',
+                data: {
+                    labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+                    datasets: [{
+                        label: 'IOCs Processed',
+                        data: [25, 30, 45, 60, 55, 40],
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'Correlations Found',
+                        data: [5, 8, 12, 15, 18, 22],
+                        borderColor: '#38a169',
+                        backgroundColor: 'rgba(56, 161, 105, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            // Simulate real-time IOC updates
+            setInterval(function() {
+                const iocs = document.getElementById('recentIOCs');
+                const iocTypes = ['Hash', 'Domain', 'IP', 'Email', 'URL'];
+                const values = [
+                    'f6e5d4c3b2a1987...',
+                    'suspicious-domain.net',
+                    '10.0.0.50',
+                    'malicious@fake-site.org',
+                    'https://bad-domain.com/malware'
+                ];
+                
+                if (Math.random() > 0.7) { // 30% chance of new IOC
+                    const newIOC = document.createElement('div');
+                    const iocType = iocTypes[Math.floor(Math.random() * iocTypes.length)];
+                    const value = values[Math.floor(Math.random() * values.length)];
+                    const confidence = Math.floor(Math.random() * 30) + 70; // 70-100%
+                    
+                    newIOC.className = 'ioc-item';
+                    newIOC.innerHTML = `
+                        <span class="ioc-type">${iocType}:</span>
+                        <span class="ioc-value">${value}</span>
+                        <span class="ioc-confidence ${confidence > 85 ? 'confidence-high' : confidence > 75 ? 'confidence-medium' : 'confidence-low'}">${confidence}%</span>
+                    `;
+                    
+                    iocs.insertBefore(newIOC, iocs.firstChild);
+                    
+                    // Keep only last 8 IOCs
+                    while (iocs.children.length > 8) {
+                        iocs.removeChild(iocs.lastChild);
+                    }
+                }
+            }, 8000); // Check every 8 seconds
+        });
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                window.location.href = 'login.html';
+            }
+        }
+    </script>
+</body>
+</html>

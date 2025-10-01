@@ -11,7 +11,10 @@ import time
 import json
 from typing import Dict, List, Any, Optional, Tuple
 from datetime import datetime, timedelta
-from ..utils import format_timestamp, save_feedback
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+from utils import format_timestamp, save_feedback
 
 class RetrainSimulator:
     """Simulated continuous learning and model retraining"""

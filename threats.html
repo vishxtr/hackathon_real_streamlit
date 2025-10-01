@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartSOC Pro - Threat Detection</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .sidebar-header {
+            padding: 25px 20px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .sidebar-logo {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .sidebar-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: #4a5568;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-item:hover {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            border-left-color: #667eea;
+        }
+
+        .nav-item.active {
+            background: rgba(102, 126, 234, 0.15);
+            color: #667eea;
+            border-left-color: #667eea;
+            font-weight: 600;
+        }
+
+        .nav-item i {
+            width: 20px;
+            margin-right: 12px;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+        }
+
+        .top-header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 30px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .page-content {
+            padding: 30px;
+        }
+
+        .page-header {
+            margin-bottom: 30px;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 8px;
+        }
+
+        .page-subtitle {
+            color: #718096;
+            font-size: 1rem;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: white;
+        }
+
+        .threat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f7fafc;
+            border-radius: 10px;
+            border-left: 4px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+
+        .threat-item:hover {
+            background: #edf2f7;
+            transform: translateX(5px);
+        }
+
+        .threat-item.critical {
+            border-left-color: #e53e3e;
+            background: #fed7d7;
+        }
+
+        .threat-item.high {
+            border-left-color: #dd6b20;
+            background: #feebc8;
+        }
+
+        .threat-item.medium {
+            border-left-color: #d69e2e;
+            background: #faf089;
+        }
+
+        .threat-item.low {
+            border-left-color: #38a169;
+            background: #c6f6d5;
+        }
+
+        .threat-info {
+            flex: 1;
+        }
+
+        .threat-type {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 5px;
+        }
+
+        .threat-details {
+            font-size: 0.9rem;
+            color: #718096;
+        }
+
+        .threat-severity {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .severity-critical {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .severity-high {
+            background: #feebc8;
+            color: #7b341e;
+        }
+
+        .severity-medium {
+            background: #faf089;
+            color: #744210;
+        }
+
+        .severity-low {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <div class="sidebar-title">SmartSOC Pro</div>
+            </div>
+
+            <a href="index.html" class="nav-item">
+                <i class="fas fa-tachometer-alt"></i>
+                Dashboard
+            </a>
+            <a href="threats.html" class="nav-item active">
+                <i class="fas fa-exclamation-triangle"></i>
+                Threat Detection
+            </a>
+            <a href="incidents.html" class="nav-item">
+                <i class="fas fa-fire"></i>
+                Incidents
+            </a>
+            <a href="intelligence.html" class="nav-item">
+                <i class="fas fa-brain"></i>
+                Threat Intel
+            </a>
+            <a href="analytics.html" class="nav-item">
+                <i class="fas fa-chart-line"></i>
+                Analytics
+            </a>
+            <a href="users.html" class="nav-item">
+                <i class="fas fa-users"></i>
+                Users
+            </a>
+            <a href="settings.html" class="nav-item">
+                <i class="fas fa-cog"></i>
+                Settings
+            </a>
+        </nav>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div>
+                    <h1>Threat Detection</h1>
+                </div>
+                <div class="user-menu" onclick="logout()">
+                    <div class="user-avatar">A</div>
+                    <div>
+                        <div style="font-weight: 600;">Administrator</div>
+                        <div style="font-size: 0.8rem; color: #718096;">Admin</div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="page-content">
+                <div class="page-header">
+                    <h1 class="page-title">Threat Detection Center</h1>
+                    <p class="page-subtitle">Real-time threat monitoring and analysis</p>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Active Threats</div>
+                            <div class="card-icon" style="background: linear-gradient(135deg, #e53e3e, #c53030);">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                        </div>
+                        <div id="activeThreats">
+                            <div class="threat-item critical">
+                                <div class="threat-info">
+                                    <div class="threat-type">Malware Detected</div>
+                                    <div class="threat-details">192.168.1.100 → 10.0.0.50 • 2 min ago</div>
+                                </div>
+                                <div class="threat-severity severity-critical">Critical</div>
+                            </div>
+                            <div class="threat-item high">
+                                <div class="threat-info">
+                                    <div class="threat-type">Phishing Attempt</div>
+                                    <div class="threat-details">suspicious-domain.com • 5 min ago</div>
+                                </div>
+                                <div class="threat-severity severity-high">High</div>
+                            </div>
+                            <div class="threat-item medium">
+                                <div class="threat-info">
+                                    <div class="threat-type">DDoS Attack</div>
+                                    <div class="threat-details">Multiple source IPs • 10 min ago</div>
+                                </div>
+                                <div class="threat-severity severity-medium">Medium</div>
+                            </div>
+                            <div class="threat-item low">
+                                <div class="threat-info">
+                                    <div class="threat-type">Suspicious Activity</div>
+                                    <div class="threat-details">Unusual login pattern • 15 min ago</div>
+                                </div>
+                                <div class="threat-severity severity-low">Low</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Threat Timeline</div>
+                            <div class="card-icon" style="background: linear-gradient(135deg, #667eea, #764ba2);">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="threatTimelineChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Detection Engines</div>
+                            <div class="card-icon" style="background: linear-gradient(135deg, #3182ce, #2c5282);">
+                                <i class="fas fa-cogs"></i>
+                            </div>
+                        </div>
+                        <div id="detectionEngines">
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">ML Threat Detector</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Active • 99.9% accuracy</div>
+                                </div>
+                                <div style="width: 8px; height: 8px; background: #38a169; border-radius: 50%;"></div>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">Behavioral Analysis</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Active • 98.5% accuracy</div>
+                                </div>
+                                <div style="width: 8px; height: 8px; background: #38a169; border-radius: 50%;"></div>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f7fafc; border-radius: 10px;">
+                                <div>
+                                    <div style="font-weight: 600; color: #2d3748;">Network Monitor</div>
+                                    <div style="font-size: 0.9rem; color: #718096;">Active • 99.2% accuracy</div>
+                                </div>
+                                <div style="width: 8px; height: 8px; background: #38a169; border-radius: 50%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Threat Statistics</div>
+                            <div class="card-icon" style="background: linear-gradient(135deg, #38a169, #2f855a);">
+                                <i class="fas fa-chart-bar"></i>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="threatStatsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Threat timeline chart
+            const timelineCtx = document.getElementById('threatTimelineChart').getContext('2d');
+            new Chart(timelineCtx, {
+                type: 'line',
+                data: {
+                    labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+                    datasets: [{
+                        label: 'Threats Detected',
+                        data: [5, 8, 12, 15, 18, 22],
+                        borderColor: '#e53e3e',
+                        backgroundColor: 'rgba(229, 62, 62, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            // Threat statistics chart
+            const statsCtx = document.getElementById('threatStatsChart').getContext('2d');
+            new Chart(statsCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Malware', 'Phishing', 'DDoS', 'Insider', 'Ransomware'],
+                    datasets: [{
+                        label: 'Threats Today',
+                        data: [45, 30, 15, 8, 2],
+                        backgroundColor: ['#e53e3e', '#dd6b20', '#d69e2e', '#38a169', '#3182ce']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            // Simulate real-time threat updates
+            setInterval(function() {
+                const threats = document.getElementById('activeThreats');
+                const threatTypes = ['Malware', 'Phishing', 'DDoS', 'Insider Threat', 'Ransomware'];
+                const severities = ['critical', 'high', 'medium', 'low'];
+                
+                if (Math.random() > 0.7) { // 30% chance of new threat
+                    const newThreat = document.createElement('div');
+                    const threatType = threatTypes[Math.floor(Math.random() * threatTypes.length)];
+                    const severity = severities[Math.floor(Math.random() * severities.length)];
+                    
+                    newThreat.className = `threat-item ${severity}`;
+                    newThreat.innerHTML = `
+                        <div class="threat-info">
+                            <div class="threat-type">${threatType} Detected</div>
+                            <div class="threat-details">${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)} • Just now</div>
+                        </div>
+                        <div class="threat-severity severity-${severity}">${severity.charAt(0).toUpperCase() + severity.slice(1)}</div>
+                    `;
+                    
+                    threats.insertBefore(newThreat, threats.firstChild);
+                    
+                    // Keep only last 10 threats
+                    while (threats.children.length > 10) {
+                        threats.removeChild(threats.lastChild);
+                    }
+                }
+            }, 10000); // Check every 10 seconds
+        });
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                window.location.href = 'login.html';
+            }
+        }
+    </script>
+</body>
+</html>

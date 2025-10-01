@@ -1,0 +1,83 @@
+[
+  {
+    "timestamp": "2025-10-01T05:13:27.162683",
+    "data": {
+      "content_type": "email",
+      "user_verdict": "safe",
+      "model_verdict": "safe",
+      "confidence": 0.9
+    }
+  },
+  {
+    "timestamp": "2025-10-01T05:13:27.162973",
+    "data": {
+      "content_type": "email",
+      "user_verdict": "malicious",
+      "model_verdict": "safe",
+      "confidence": 0.8
+    }
+  },
+  {
+    "timestamp": "2025-10-01T05:13:27.164157",
+    "data": {
+      "content_type": "email",
+      "user_verdict": "malicious",
+      "model_verdict": "safe",
+      "confidence": 0.8
+    }
+  },
+  {
+    "timestamp": "2025-10-01T05:13:53.114313",
+    "data": {
+      "content_type": "email",
+      "user_verdict": "safe",
+      "model_verdict": "safe",
+      "confidence": 0.9
+    }
+  },
+  {
+    "timestamp": "2025-10-01T05:13:53.114584",
+    "data": {
+      "content_type": "email",
+      "user_verdict": "malicious",
+      "model_verdict": "safe",
+      "confidence": 0.8
+    }
+  },
+  {
+    "timestamp": "2025-10-01T05:13:53.117059",
+    "data": {
+      "content_type": "email",
+      "user_verdict": "malicious",
+      "model_verdict": "safe",
+      "confidence": 0.8
+    }
+  },
+  {
+    "timestamp": "2025-10-01T05:14:20.746221",
+    "data": {
+      "content_type": "email",
+      "user_verdict": "safe",
+      "model_verdict": "safe",
+      "confidence": 0.9
+    }
+  },
+  {
+    "timestamp": "2025-10-01T05:14:20.746530",
+    "data": {
+      "content_type": "email",
+      "user_verdict": "malicious",
+      "model_verdict": "safe",
+      "confidence": 0.8
+    }
+  },
+  {
+    "timestamp": "2025-10-01T05:14:20.747892",
+    "data": {
+      "content_type": "email",
+      "user_verdict": "malicious",
+      "model_verdict": "safe",
+      "confidence": 0.8
+    }
+  }
+]

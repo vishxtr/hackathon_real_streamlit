@@ -12,7 +12,10 @@ import base64
 import re
 from typing import Dict, List, Any, Optional, Tuple
 from urllib.parse import urlparse, parse_qs, unquote
-from ..utils import get_deterministic_hash, format_timestamp
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+from utils import get_deterministic_hash, format_timestamp
 
 class SandboxEmulator:
     """Simulated sandbox for dynamic analysis"""

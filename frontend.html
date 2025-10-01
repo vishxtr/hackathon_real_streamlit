@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartSOC Pro - Security Operations Center</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/date-fns@2.29.3/index.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo i {
+            font-size: 2.5rem;
+            color: #667eea;
+        }
+
+        .logo h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: white;
+        }
+
+        .metric-card {
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .metric-label {
+            font-size: 0.9rem;
+            color: #718096;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-change {
+            font-size: 0.8rem;
+            margin-top: 5px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: 500;
+        }
+
+        .metric-change.positive {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .metric-change.negative {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .threat-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .threat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f7fafc;
+            border-radius: 10px;
+            border-left: 4px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+
+        .threat-item:hover {
+            background: #edf2f7;
+            transform: translateX(5px);
+        }
+
+        .threat-item.critical {
+            border-left-color: #e53e3e;
+            background: #fed7d7;
+        }
+
+        .threat-item.high {
+            border-left-color: #dd6b20;
+            background: #feebc8;
+        }
+
+        .threat-item.medium {
+            border-left-color: #d69e2e;
+            background: #faf089;
+        }
+
+        .threat-item.low {
+            border-left-color: #38a169;
+            background: #c6f6d5;
+        }
+
+        .threat-info {
+            flex: 1;
+        }
+
+        .threat-type {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 5px;
+        }
+
+        .threat-details {
+            font-size: 0.9rem;
+            color: #718096;
+        }
+
+        .threat-severity {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .severity-critical {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .severity-high {
+            background: #feebc8;
+            color: #7b341e;
+        }
+
+        .severity-medium {
+            background: #faf089;
+            color: #744210;
+        }
+
+        .severity-low {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-online {
+            background: #38a169;
+            animation: pulse 2s infinite;
+        }
+
+        .status-warning {
+            background: #d69e2e;
+            animation: pulse 2s infinite;
+        }
+
+        .status-offline {
+            background: #e53e3e;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .login-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .login-header i {
+            font-size: 3rem;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .login-header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+
+        .login-header p {
+            color: #718096;
+            font-size: 0.9rem;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #2d3748;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .alert-error {
+            background: #fed7d7;
+            color: #742a2a;
+            border: 1px solid #feb2b2;
+        }
+
+        .alert-success {
+            background: #c6f6d5;
+            color: #22543d;
+            border: 1px solid #9ae6b4;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            border-left: 4px solid #38a169;
+        }
+
+        .notification.error {
+            border-left: 4px solid #e53e3e;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+            
+            .container {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <i class="fas fa-shield-alt"></i>
+                <h1>SmartSOC Pro</h1>
+                <p>Security Operations Center</p>
+            </div>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="mfaCode">MFA Code (Optional)</label>
+                    <input type="text" id="mfaCode" name="mfaCode" placeholder="Enter 6-digit code">
+                </div>
+                
+                <button type="submit" class="btn" id="loginBtn">
+                    <span id="loginBtnText">Sign In</span>
+                    <span id="loginBtnLoading" class="loading hidden"></span>
+                </button>
+            </form>
+            
+            <div id="loginAlert" class="alert hidden"></div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="dashboard" class="hidden">
+        <div class="container">
+            <!-- Header -->
+            <div class="header">
+                <div class="logo">
+                    <i class="fas fa-shield-alt"></i>
+                    <h1>SmartSOC Pro</h1>
+                </div>
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">A</div>
+                    <div>
+                        <div id="userName">Administrator</div>
+                        <div style="font-size: 0.8rem; color: #718096;" id="userRole">Admin</div>
+                    </div>
+                    <button onclick="logout()" style="background: none; border: none; color: #718096; cursor: pointer;">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Metrics Grid -->
+            <div class="dashboard-grid">
+                <div class="card metric-card">
+                    <div class="card-header">
+                        <div class="card-title">Total Threats</div>
+                        <div class="card-icon" style="background: linear-gradient(135deg, #e53e3e, #c53030);">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                    </div>
+                    <div class="metric-value" id="totalThreats">0</div>
+                    <div class="metric-label">Detected</div>
+                    <div class="metric-change positive" id="threatsChange">+0%</div>
+                </div>
+
+                <div class="card metric-card">
+                    <div class="card-header">
+                        <div class="card-title">Active Incidents</div>
+                        <div class="card-icon" style="background: linear-gradient(135deg, #dd6b20, #c05621);">
+                            <i class="fas fa-fire"></i>
+                        </div>
+                    </div>
+                    <div class="metric-value" id="activeIncidents">0</div>
+                    <div class="metric-label">In Progress</div>
+                    <div class="metric-change negative" id="incidentsChange">+0</div>
+                </div>
+
+                <div class="card metric-card">
+                    <div class="card-header">
+                        <div class="card-title">Security Score</div>
+                        <div class="card-icon" style="background: linear-gradient(135deg, #38a169, #2f855a);">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                    </div>
+                    <div class="metric-value" id="securityScore">0</div>
+                    <div class="metric-label">Overall</div>
+                    <div class="metric-change positive" id="scoreChange">+0%</div>
+                </div>
+
+                <div class="card metric-card">
+                    <div class="card-header">
+                        <div class="card-title">System Status</div>
+                        <div class="card-icon" style="background: linear-gradient(135deg, #3182ce, #2c5282);">
+                            <i class="fas fa-server"></i>
+                        </div>
+                    </div>
+                    <div class="metric-value" id="systemStatus">Online</div>
+                    <div class="metric-label">Operational</div>
+                    <div class="status-indicator status-online"></div>
+                </div>
+            </div>
+
+            <!-- Charts and Data -->
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Threat Distribution</div>
+                        <div class="card-icon" style="background: linear-gradient(135deg, #667eea, #764ba2);">
+                            <i class="fas fa-chart-pie"></i>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="threatChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Recent Threats</div>
+                        <div class="card-icon" style="background: linear-gradient(135deg, #e53e3e, #c53030);">
+                            <i class="fas fa-list"></i>
+                        </div>
+                    </div>
+                    <div class="threat-list" id="threatList">
+                        <!-- Threats will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Status -->
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">System Components</div>
+                        <div class="card-icon" style="background: linear-gradient(135deg, #3182ce, #2c5282);">
+                            <i class="fas fa-cogs"></i>
+                        </div>
+                    </div>
+                    <div id="systemComponents">
+                        <!-- System components will be populated here -->
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Performance Metrics</div>
+                        <div class="card-icon" style="background: linear-gradient(135deg, #38a169, #2f855a);">
+                            <i class="fas fa-tachometer-alt"></i>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div id="notification" class="notification">
+        <div id="notificationMessage"></div>
+    </div>
+
+    <script>
+        // Global variables
+        let sessionToken = null;
+        let currentUser = null;
+        let threatChart = null;
+        let performanceChart = null;
+
+        // API Configuration
+        const API_BASE = 'http://localhost:5000/api/v2.1';
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if user is already logged in
+            const savedToken = localStorage.getItem('sessionToken');
+            if (savedToken) {
+                sessionToken = savedToken;
+                validateSession();
+            }
+
+            // Setup login form
+            document.getElementById('loginForm').addEventListener('submit', handleLogin);
+        });
+
+        // Login handler
+        async function handleLogin(e) {
+            e.preventDefault();
+            
+            const loginBtn = document.getElementById('loginBtn');
+            const loginBtnText = document.getElementById('loginBtnText');
+            const loginBtnLoading = document.getElementById('loginBtnLoading');
+            const alert = document.getElementById('loginAlert');
+            
+            // Show loading state
+            loginBtn.disabled = true;
+            loginBtnText.classList.add('hidden');
+            loginBtnLoading.classList.remove('hidden');
+            alert.classList.add('hidden');
+            
+            try {
+                const formData = new FormData(e.target);
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        username: formData.get('username'),
+                        password: formData.get('password'),
+                        mfa_code: formData.get('mfaCode') || null
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    sessionToken = data.session_token;
+                    currentUser = data.user;
+                    
+                    // Save session token
+                    localStorage.setItem('sessionToken', sessionToken);
+                    
+                    // Show dashboard
+                    showDashboard();
+                    showNotification('Login successful!', 'success');
+                } else {
+                    showAlert(data.error, 'error');
+                }
+            } catch (error) {
+                showAlert('Login failed. Please try again.', 'error');
+            } finally {
+                // Reset button state
+                loginBtn.disabled = false;
+                loginBtnText.classList.remove('hidden');
+                loginBtnLoading.classList.add('hidden');
+            }
+        }
+
+        // Validate session
+        async function validateSession() {
+            try {
+                const response = await fetch(`${API_BASE}/system/health`);
+                const data = await response.json();
+                
+                if (data.status === 'healthy') {
+                    showDashboard();
+                    loadDashboardData();
+                } else {
+                    throw new Error('Session invalid');
+                }
+            } catch (error) {
+                logout();
+            }
+        }
+
+        // Show dashboard
+        function showDashboard() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+            
+            // Update user info
+            if (currentUser) {
+                document.getElementById('userName').textContent = currentUser.full_name;
+                document.getElementById('userRole').textContent = currentUser.role;
+                document.getElementById('userAvatar').textContent = currentUser.full_name.charAt(0).toUpperCase();
+            }
+            
+            // Initialize charts
+            initializeCharts();
+            
+            // Load data
+            loadDashboardData();
+            
+            // Start auto-refresh
+            setInterval(loadDashboardData, 30000); // Refresh every 30 seconds
+        }
+
+        // Load dashboard data
+        async function loadDashboardData() {
+            try {
+                await Promise.all([
+                    loadMetrics(),
+                    loadThreats(),
+                    loadSystemStatus()
+                ]);
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+            }
+        }
+
+        // Load metrics
+        async function loadMetrics() {
+            try {
+                const response = await fetch(`${API_BASE}/dashboard/metrics`, {
+                    headers: {
+                        'X-Session-Token': sessionToken
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const metrics = data.metrics;
+                    
+                    // Update metric values
+                    document.getElementById('totalThreats').textContent = metrics.threats.total_detected;
+                    document.getElementById('activeIncidents').textContent = metrics.incidents.active_incidents;
+                    document.getElementById('securityScore').textContent = metrics.security_score;
+                    
+                    // Update changes
+                    document.getElementById('threatsChange').textContent = `+${Math.floor(Math.random() * 10)}%`;
+                    document.getElementById('incidentsChange').textContent = `+${Math.floor(Math.random() * 5)}`;
+                    document.getElementById('scoreChange').textContent = `+${Math.floor(Math.random() * 5)}%`;
+                }
+            } catch (error) {
+                console.error('Error loading metrics:', error);
+            }
+        }
+
+        // Load threats
+        async function loadThreats() {
+            try {
+                const response = await fetch(`${API_BASE}/dashboard/threats`, {
+                    headers: {
+                        'X-Session-Token': sessionToken
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayThreats(data.threats);
+                    updateThreatChart(data.threats);
+                }
+            } catch (error) {
+                console.error('Error loading threats:', error);
+            }
+        }
+
+        // Display threats
+        function displayThreats(threats) {
+            const threatList = document.getElementById('threatList');
+            threatList.innerHTML = '';
+            
+            threats.slice(0, 10).forEach(threat => {
+                const threatItem = document.createElement('div');
+                threatItem.className = `threat-item ${threat.severity.toLowerCase()}`;
+                
+                threatItem.innerHTML = `
+                    <div class="threat-info">
+                        <div class="threat-type">${threat.threat_type}</div>
+                        <div class="threat-details">
+                            ${threat.source_ip} → ${threat.target_ip} • ${new Date(threat.timestamp).toLocaleString()}
+                        </div>
+                    </div>
+                    <div class="threat-severity severity-${threat.severity.toLowerCase()}">
+                        ${threat.severity}
+                    </div>
+                `;
+                
+                threatList.appendChild(threatItem);
+            });
+        }
+
+        // Load system status
+        async function loadSystemStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/system/status`, {
+                    headers: {
+                        'X-Session-Token': sessionToken
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    displaySystemComponents(data.status.components);
+                }
+            } catch (error) {
+                console.error('Error loading system status:', error);
+            }
+        }
+
+        // Display system components
+        function displaySystemComponents(components) {
+            const container = document.getElementById('systemComponents');
+            container.innerHTML = '';
+            
+            Object.entries(components).forEach(([name, component]) => {
+                const componentDiv = document.createElement('div');
+                componentDiv.style.cssText = `
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    padding: 15px;
+                    margin-bottom: 10px;
+                    background: #f7fafc;
+                    border-radius: 10px;
+                `;
+                
+                componentDiv.innerHTML = `
+                    <div>
+                        <div style="font-weight: 600; color: #2d3748; text-transform: capitalize;">
+                            ${name.replace('_', ' ')}
+                        </div>
+                        <div style="font-size: 0.9rem; color: #718096;">
+                            ${component.status} • ${component.uptime || 'N/A'}
+                        </div>
+                    </div>
+                    <div class="status-indicator ${component.status === 'operational' ? 'status-online' : 'status-warning'}"></div>
+                `;
+                
+                container.appendChild(componentDiv);
+            });
+        }
+
+        // Initialize charts
+        function initializeCharts() {
+            // Threat distribution chart
+            const threatCtx = document.getElementById('threatChart').getContext('2d');
+            threatChart = new Chart(threatCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Malware', 'Phishing', 'DDoS', 'Insider Threat', 'Ransomware'],
+                    datasets: [{
+                        data: [0, 0, 0, 0, 0],
+                        backgroundColor: [
+                            '#e53e3e',
+                            '#dd6b20',
+                            '#d69e2e',
+                            '#38a169',
+                            '#3182ce'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Performance chart
+            const performanceCtx = document.getElementById('performanceChart').getContext('2d');
+            performanceChart = new Chart(performanceCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'CPU Usage',
+                        data: [],
+                        borderColor: '#e53e3e',
+                        backgroundColor: 'rgba(229, 62, 62, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'Memory Usage',
+                        data: [],
+                        borderColor: '#3182ce',
+                        backgroundColor: 'rgba(49, 130, 206, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update threat chart
+        function updateThreatChart(threats) {
+            if (!threatChart) return;
+            
+            const threatCounts = {};
+            threats.forEach(threat => {
+                threatCounts[threat.threat_type] = (threatCounts[threat.threat_type] || 0) + 1;
+            });
+            
+            const labels = ['Malware', 'Phishing', 'DDoS', 'Insider Threat', 'Ransomware'];
+            const data = labels.map(label => threatCounts[label] || 0);
+            
+            threatChart.data.datasets[0].data = data;
+            threatChart.update();
+        }
+
+        // Show alert
+        function showAlert(message, type) {
+            const alert = document.getElementById('loginAlert');
+            alert.textContent = message;
+            alert.className = `alert alert-${type}`;
+            alert.classList.remove('hidden');
+        }
+
+        // Show notification
+        function showNotification(message, type) {
+            const notification = document.getElementById('notification');
+            const messageDiv = document.getElementById('notificationMessage');
+            
+            messageDiv.textContent = message;
+            notification.className = `notification ${type}`;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Logout function
+        async function logout() {
+            try {
+                if (sessionToken) {
+                    await fetch(`${API_BASE}/auth/logout`, {
+                        method: 'POST',
+                        headers: {
+                            'X-Session-Token': sessionToken
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Logout error:', error);
+            } finally {
+                // Clear session
+                sessionToken = null;
+                currentUser = null;
+                localStorage.removeItem('sessionToken');
+                
+                // Show login screen
+                document.getElementById('dashboard').classList.add('hidden');
+                document.getElementById('loginScreen').classList.remove('hidden');
+                
+                // Clear form
+                document.getElementById('loginForm').reset();
+                document.getElementById('loginAlert').classList.add('hidden');
+            }
+        }
+
+        // Simulate real-time updates
+        function simulateRealTimeUpdates() {
+            setInterval(() => {
+                // Update metrics with small random changes
+                const totalThreats = document.getElementById('totalThreats');
+                const currentValue = parseInt(totalThreats.textContent);
+                const change = Math.floor(Math.random() * 3) - 1; // -1, 0, or 1
+                totalThreats.textContent = Math.max(0, currentValue + change);
+                
+                // Update security score
+                const securityScore = document.getElementById('securityScore');
+                const currentScore = parseInt(securityScore.textContent);
+                const scoreChange = Math.floor(Math.random() * 3) - 1;
+                securityScore.textContent = Math.max(0, Math.min(100, currentScore + scoreChange));
+                
+            }, 5000); // Update every 5 seconds
+        }
+
+        // Start real-time updates when dashboard is shown
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(simulateRealTimeUpdates, 1000);
+        });
+    </script>
+</body>
+</html>

@@ -9,7 +9,10 @@ attempts in HTML content, DOM structure, and visual elements.
 import re
 import random
 from typing import Dict, List, Any, Tuple
-from ..utils import get_deterministic_hash
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+from utils import get_deterministic_hash
 
 class VisualDetector:
     """Simulated visual-based phishing detector"""
@@ -216,14 +219,14 @@ class VisualDetector:
         for anomaly in anomalies:
             score += anomaly_weights.get(anomaly['severity'], 0.1)
         
-        # Feature-based scoring
-        if features['form_ratio'] > 0.1:  # High form ratio
-            score += 0.1
+        # Feature-based scoring - more aggressive for forms
+        if features['form_ratio'] > 0.05:  # Lower threshold for forms
+            score += 0.2  # Higher weight for forms
         
-        if features['input_ratio'] > 0.2:  # High input ratio
-            score += 0.1
+        if features['input_ratio'] > 0.1:  # Lower threshold for inputs
+            score += 0.15  # Higher weight for inputs
         
-        if features['script_ratio'] > 0.3:  # High script ratio
+        if features['script_ratio'] > 0.2:  # Lower threshold for scripts
             score += 0.1
         
         if features['has_external_js'] and not features['has_external_css']:
