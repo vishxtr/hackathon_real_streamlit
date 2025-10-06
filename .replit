@@ -1,4 +1,4 @@
-modules = ["web", "python-3.12", "bash", "nodejs-20"]
+modules = ["web", "bash", "nodejs-20", "python-3.11"]
 [agent]
 expertMode = true
 
