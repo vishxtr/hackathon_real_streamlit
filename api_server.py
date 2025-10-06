@@ -4,7 +4,7 @@ SmartSOC Pro API Server
 Comprehensive REST API for the cybersecurity platform
 """
 
-from flask import Flask, request, jsonify, g
+from flask import Flask, request, jsonify, g, send_from_directory, send_file
 from flask_cors import CORS
 import json
 import time
@@ -14,6 +14,7 @@ from typing import Dict, List, Any, Optional
 import threading
 import asyncio
 from functools import wraps
+import os
 
 # Import our custom modules
 from threat_detection_engine import MLThreatDetector, ThreatIntelligenceEngine
@@ -606,6 +607,19 @@ def health_check():
         'timestamp': datetime.now().isoformat(),
         'uptime': '99.9%'
     })
+
+# Static File Routes
+@app.route('/')
+def index():
+    """Serve login page as the default page"""
+    return send_file('login.html')
+
+@app.route('/<path:filename>')
+def serve_static(filename):
+    """Serve static HTML files"""
+    if os.path.exists(filename):
+        return send_file(filename)
+    return jsonify({'error': 'File not found'}), 404
 
 # Error Handlers
 @app.errorhandler(404)
